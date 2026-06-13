@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - Travel In Air</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a class="brand" href="index.html">
+            <span class="brand-mark">TA</span>
+            <span>Travel In Air</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="flights.html">Flights</a>
+        </div>
+    </nav>
+
+    <main class="page-shell">
+        <section class="page-heading">
+            <span class="eyebrow">Trip wallet</span>
+            <h1>My Bookings</h1>
+            <p>Your booked flights stay organized here.</p>
+        </section>
+
+        <div id="bookingContainer"></div>
+    </main>
+
+    <script>
+        async function loadBookings() {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                alert("Please login first.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            const response = await fetch("http://localhost:5000/api/bookings", {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            const bookings = await response.json();
+            const container = document.getElementById("bookingContainer");
+
+            container.innerHTML = "";
+
+            if (bookings.length === 0) {
+                container.innerHTML = "<div class='empty-state'><h3>No bookings found.</h3><p>Book a flight and it will show up here.</p><a class='button primary' href='flights.html'>Find Flights</a></div>";
+                return;
+            }
+
+            bookings.forEach(booking => {
+                container.innerHTML += `
+                    <div class="flight-card">
+                        <div class="card-header">
+                            <span class="airline-badge">${booking.flight.airline.slice(0, 2).toUpperCase()}</span>
+                            <div>
+                                <h3>${booking.flight.airline}</h3>
+                                <p class="muted">Confirmed booking</p>
+                            </div>
+                        </div>
+
+                        <div class="route-map">
+                            <strong>${booking.flight.from}</strong>
+                            <span></span>
+                            <strong>${booking.flight.to}</strong>
+                        </div>
+
+                        <div class="flight-meta">
+                            <p><span>Departure</span>${booking.flight.departureTime}</p>
+                            <p><span>Arrival</span>${booking.flight.arrivalTime}</p>
+                            <p><span>Seats</span>${booking.seats}</p>
+                            <p><span>Fare</span>Rs ${booking.flight.price}</p>
+                        </div>
+
+                        <button class="button danger" onclick="cancelBooking('${booking._id}')">
+                            Cancel Booking
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        async function cancelBooking(id) {
+            const token = localStorage.getItem("token");
+
+            const response = await fetch(`http://localhost:5000/api/bookings/${id}`, {
+                method: "DELETE",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+            alert(data.message);
+            loadBookings();
+        }
+
+        loadBookings();
+    </script>
+</body>
+</html>

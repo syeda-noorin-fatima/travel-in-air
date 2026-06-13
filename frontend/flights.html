@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flights - Travel In Air</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a class="brand" href="index.html">
+            <span class="brand-mark">TA</span>
+            <span>Travel In Air</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="booking.html">My Booking</a>
+        </div>
+    </nav>
+
+    <main class="page-shell">
+        <section class="page-heading">
+            <span class="eyebrow">Live routes</span>
+            <h1>Available Flights</h1>
+            <p>Choose the flight that fits your plan and book it in one tap.</p>
+        </section>
+
+        <div id="flightContainer"></div>
+    </main>
+
+    <script>
+        async function loadFlights() {
+            const response = await fetch("http://localhost:5000/api/flights");
+            const flights = await response.json();
+            const container = document.getElementById("flightContainer");
+
+            container.innerHTML = "";
+
+            flights.forEach(flight => {
+                container.innerHTML += `
+                    <div class="flight-card">
+                        <div class="card-header">
+                            <span class="airline-badge">${flight.airline.slice(0, 2).toUpperCase()}</span>
+                            <div>
+                                <h3>${flight.airline}</h3>
+                                <p class="muted">Non-stop flight</p>
+                            </div>
+                        </div>
+
+                        <div class="route-map">
+                            <strong>${flight.from}</strong>
+                            <span></span>
+                            <strong>${flight.to}</strong>
+                        </div>
+
+                        <div class="flight-meta">
+                            <p><span>Departure</span>${flight.departureTime}</p>
+                            <p><span>Arrival</span>${flight.arrivalTime}</p>
+                            <p><span>Fare</span>Rs ${flight.price}</p>
+                        </div>
+
+                        <button class="button primary" onclick="bookFlight('${flight._id}')">
+                            Book Now
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        async function bookFlight(flightId) {
+            const token = localStorage.getItem("token");
+
+            if (!token) {
+                alert("Please login first.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            const response = await fetch("http://localhost:5000/api/bookings", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    flight: flightId,
+                    seats: 1
+                })
+            });
+
+            const data = await response.json();
+            alert(data.message);
+        }
+
+        loadFlights();
+    </script>
+</body>
+</html>
